@@ -108,13 +108,15 @@
       *, *::before, *::after { box-sizing:border-box; }
       html { min-height:100%; width:100%; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
       body { margin:0 !important; min-height:100vh; width:100%; padding:18px 14px max(18px, env(safe-area-inset-bottom)) !important; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; overflow-x:hidden; background:var(--app-bg) !important; color:var(--app-ink) !important; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif !important; font-size:15px; line-height:1.5; }
-      body > div:first-of-type { display:block; width:100% !important; max-width:470px !important; margin:auto !important; padding:24px !important; overflow:hidden; border:1px solid #e5eaf2 !important; border-radius:22px !important; background:#fff !important; box-shadow:0 18px 48px rgba(15,23,42,.10) !important; }
-      body > div:first-of-type > div:first-child { text-align:center; padding:0 0 16px; margin-bottom:18px; border-bottom:1px solid #e8edf4; }
-      body > div:first-of-type > div:first-child span { display:inline-flex; align-items:center; justify-content:center; padding:5px 12px; margin-bottom:9px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:11px; font-weight:800; letter-spacing:.06em; }
+      body > div.w-full.max-w-md { display:block; width:100% !important; max-width:470px !important; margin:auto !important; padding:24px !important; overflow:hidden; border:1px solid #e5eaf2 !important; border-radius:22px !important; background:#fff !important; box-shadow:0 18px 48px rgba(15,23,42,.10) !important; }
+      body > div.w-full.max-w-md > div:first-child { text-align:center; padding:0 0 16px; margin-bottom:18px; border-bottom:1px solid #e8edf4; }
+      body > div.w-full.max-w-md > div:first-child span { display:inline-flex; align-items:center; justify-content:center; padding:5px 12px; margin-bottom:9px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:11px; font-weight:800; letter-spacing:.06em; }
       #activeEventName { margin:2px 0 5px; color:#0f172a; font-size:clamp(19px,4.8vw,24px); line-height:1.25; font-weight:800; overflow-wrap:anywhere; }
       #activeEventDates { margin:0; color:#64748b; font-size:13px; line-height:1.5; }
-      #attendanceForm { display:flex; flex-direction:column; gap:16px; width:100%; }
-      #attendanceForm > div { width:100%; min-width:0; }
+      body > div.w-full.max-w-md { display:block !important; width:100% !important; max-width:470px !important; }
+      #attendanceForm { display:flex !important; flex-direction:column !important; gap:16px; width:100%; }
+      #attendanceForm > div { display:block !important; width:100%; min-width:0; }
+      #attendanceForm label { display:block !important; width:100%; }
       #attendanceForm label { display:block; margin:0 0 6px; color:#475569; font-size:11px; font-weight:800; letter-spacing:.055em; text-transform:uppercase; line-height:1.4; }
       #attendanceForm input:not([type=hidden]):not([type=file]), #attendanceForm select, #attendanceForm textarea { display:block; width:100%; max-width:100%; min-width:0; min-height:47px; margin:0; padding:12px 13px; border:1px solid #cbd5e1; border-radius:11px; outline:none; background:#f8fafc; color:#0f172a; font:500 16px/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; box-shadow:inset 0 1px 2px rgba(15,23,42,.025); }
       #attendanceForm input:focus, #attendanceForm select:focus, #attendanceForm textarea:focus { border-color:#60a5fa; background:#fff; box-shadow:0 0 0 3px rgba(59,130,246,.13); }
@@ -152,7 +154,7 @@
       .notice-action { width:100%; min-height:46px; border:0; border-radius:12px; padding:12px 16px; color:white; font-weight:700; font-size:14px; background:linear-gradient(135deg,#2563eb,#4f46e5); }
       @media (max-width:600px) {
         body { justify-content:flex-start; padding:12px 10px max(14px, env(safe-area-inset-bottom)) !important; }
-        body > div:first-of-type { max-width:520px !important; margin:0 auto !important; padding:18px 16px !important; border-radius:18px !important; }
+        body > div.w-full.max-w-md { max-width:520px !important; margin:0 auto !important; padding:18px 16px !important; border-radius:18px !important; }
         #attendanceForm { gap:14px; }
         #activeEventName { font-size:20px; }
         #activeEventDates { font-size:12px; }
@@ -162,7 +164,7 @@
       }
       @media (max-width:360px) {
         body { padding-left:7px !important; padding-right:7px !important; }
-        body > div:first-of-type { padding:15px 12px !important; }
+        body > div.w-full.max-w-md { padding:15px 12px !important; }
         #attendanceForm .flex { gap:7px; }
         #attendanceForm button { padding-left:10px; padding-right:10px; font-size:12px; }
       }
@@ -513,64 +515,63 @@
         }
 
 
-        // AppAbsensi berada di GitHub Pages, sedangkan backend berada di Google Apps Script.
-        // Gunakan JSONP untuk GET read-only agar tidak bergantung pada izin CORS fetch lintas domain.
-        // Backend tetap mengirim JSON biasa jika callback tidak diminta (kompatibel dengan AppMaster).
+        // Kompatibilitas API GAS lama: pemuatan data menggunakan GET JSON biasa,
+        // sama seperti versi AppAbsensi yang sebelumnya telah berjalan.
+        // Jangan gunakan JSONP di sini karena deployment lama mengembalikan JSON.
         let masterDataLoadPromise = null;
-        let jsonpRequestSequence = 0;
 
-        function requestMasterDataJsonp(action = 'getMasterData', timeoutMs = 15000) {
-            return new Promise((resolve, reject) => {
-                const callbackName = '__appAbsensiJsonp_' + Date.now() + '_' + (++jsonpRequestSequence);
-                const script = document.createElement('script');
-                let finished = false;
-                let callbackCalled = false;
-                let timeoutId = null;
+        async function requestMasterData(timeoutMs = 20000) {
+            const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            let timeoutId = null;
+            if (controller) {
+                timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+            }
 
-                const cleanup = () => {
-                    if (timeoutId) window.clearTimeout(timeoutId);
-                    script.onerror = null;
-                    script.onload = null;
-                    if (script.parentNode) script.parentNode.removeChild(script);
-                    try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
-                };
-
-                const fail = (error) => {
-                    if (finished) return;
-                    finished = true;
-                    cleanup();
-                    reject(error instanceof Error ? error : new Error(String(error || 'Permintaan data kegiatan gagal.')));
-                };
-
-                window[callbackName] = (data) => {
-                    if (finished) return;
-                    callbackCalled = true;
-                    finished = true;
-                    cleanup();
-                    resolve(data);
-                };
-
-                const query = new URLSearchParams({
-                    action: action,
-                    callback: callbackName,
-                    _: String(Date.now())
+            const separator = WEB_APP_URL.includes('?') ? '&' : '?';
+            const requestUrl = WEB_APP_URL + separator + 'action=getMasterData&_=' + Date.now();
+            try {
+                // Pertahankan kontrak lama yang dipakai Code.gs: respons application/json.
+                const response = await fetch(requestUrl, {
+                    method: 'GET',
+                    mode: 'cors',
+                    cache: 'no-store',
+                    redirect: 'follow',
+                    credentials: 'omit',
+                    headers: { 'Accept': 'application/json' },
+                    signal: controller ? controller.signal : undefined
                 });
-                script.async = true;
-                script.src = WEB_APP_URL + '?' + query.toString();
-                script.onerror = () => fail(new Error('Google Apps Script tidak dapat dimuat. Periksa deployment dan izin akses Web App.'));
-                script.onload = () => {
-                    // Jika backend lama mengirim JSON biasa, callback tidak akan dipanggil.
-                    window.setTimeout(() => {
-                        if (!finished && !callbackCalled) {
-                            fail(new Error('Backend belum mendukung JSONP. Perbarui Code.gs menggunakan paket terbaru.'));
-                        }
-                    }, 0);
-                };
-                timeoutId = window.setTimeout(() => {
-                    fail(new Error('Waktu tunggu pemuatan kegiatan habis. Periksa koneksi atau deployment Apps Script.'));
-                }, timeoutMs);
-                document.head.appendChild(script);
-            });
+
+                if (!response.ok) {
+                    throw new Error('Server Google Apps Script merespons HTTP ' + response.status + '.');
+                }
+
+                const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+                const text = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(text.replace(/^\uFEFF/, '').trim());
+                } catch (parseError) {
+                    if (contentType.includes('text/html') || /^\s*<!doctype html|^\s*<html/i.test(text)) {
+                        throw new Error('Google Apps Script mengembalikan halaman HTML. Periksa akses Web App dan deployment /exec.');
+                    }
+                    throw new Error('Respons Google Apps Script bukan JSON yang valid.');
+                }
+
+                if (!data || typeof data !== 'object' || data.status === 'error') {
+                    throw new Error(data && data.message ? data.message : 'Respons data kegiatan tidak valid.');
+                }
+                return data;
+            } catch (error) {
+                if (error && error.name === 'AbortError') {
+                    throw new Error('Waktu tunggu pemuatan kegiatan habis. Periksa koneksi internet.');
+                }
+                if (error instanceof TypeError) {
+                    throw new Error('Tidak dapat terhubung ke Google Apps Script. Periksa koneksi, izin Web App, dan akses lintas domain.');
+                }
+                throw error;
+            } finally {
+                if (timeoutId) window.clearTimeout(timeoutId);
+            }
         }
 
         function loadMasterData() {
@@ -588,7 +589,7 @@
                 }
 
                 try {
-                    const data = await requestMasterDataJsonp('getMasterData');
+                    const data = await requestMasterData();
                     if (!data || data.status !== 'success') {
                         throw new Error(data && data.message ? data.message : 'Respons data kegiatan tidak valid.');
                     }
