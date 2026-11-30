@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Form Absensi Online</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,6 +24,149 @@
         .notice-action { width:100%; border:0; border-radius:14px; padding:13px 18px; color:white; font-weight:700; font-size:14px; background:linear-gradient(135deg,#2563eb,#4f46e5); box-shadow:0 8px 18px rgba(37,99,235,.22); }
         .notice-action:active { transform:scale(.98); }
         @media(prefers-reduced-motion:reduce) { .notice-backdrop,.notice-card { transition:none; } }
+    
+        /* Fallback mandiri: tampilan tetap rapi walau CDN Tailwind tidak dapat dimuat. */
+        *, *::before, *::after { box-sizing: border-box; }
+        html { min-height: 100%; background: #f1f5f9; -webkit-text-size-adjust: 100%; }
+        body {
+            min-height: 100vh; min-height: 100svh; margin: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+            padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+            background: #f1f5f9; color: #1e293b;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            font-size: 14px; line-height: 1.5;
+        }
+        .hidden, [hidden] { display: none !important; }
+        body > div:first-child {
+            width: 100%; max-width: 470px; margin: 12px auto;
+            padding: 22px; background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 22px; box-shadow: 0 18px 45px rgba(15,23,42,.09); overflow: visible;
+        }
+        body > div:first-child > div:first-child {
+            text-align: center; padding: 0 0 16px; margin-bottom: 18px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        body > div:first-child > div:first-child > span {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 5px 12px; margin-bottom: 7px; border-radius: 999px;
+            background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+        }
+        #activeEventName { display:block; margin: 2px 0 5px; color:#0f172a; font-size: clamp(20px,5vw,25px); line-height:1.25; font-weight:800; overflow-wrap:anywhere; }
+        #activeEventDates { margin:0; color:#64748b; font-size:13px; line-height:1.5; }
+        #attendanceForm { display:flex; flex-direction:column; gap:16px; width:100%; }
+        #attendanceForm > div { width:100%; min-width:0; }
+        #attendanceForm label { display:block; margin:0 0 6px; color:#475569; font-size:11px; font-weight:800; letter-spacing:.055em; text-transform:uppercase; line-height:1.4; }
+        #attendanceForm input:not([type=hidden]):not([type=file]),
+        #attendanceForm select, #attendanceForm textarea {
+            display:block; width:100%; max-width:100%; min-width:0; min-height:47px; margin:0;
+            padding:12px 13px; border:1px solid #cbd5e1; border-radius:12px;
+            background:#f8fafc; color:#0f172a; font:inherit; font-size:16px; line-height:1.35;
+            box-shadow: inset 0 1px 2px rgba(15,23,42,.025); outline:none;
+        }
+        #attendanceForm input:focus, #attendanceForm select:focus, #attendanceForm textarea:focus {
+            border-color:#3b82f6; background:#fff; box-shadow:0 0 0 3px rgba(59,130,246,.13);
+        }
+        #attendanceForm p { margin:6px 0 0; color:#64748b; font-size:11px; line-height:1.5; }
+        #jenisAbsensiDisplay { flex:1; min-width:0; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+        #attendanceForm [aria-live="polite"] { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:12px; border:1px solid #bfdbfe; border-radius:12px; background:#eff6ff; }
+        #photoPlaceholder { width:100%; min-height:90px; display:flex; align-items:center; justify-content:center; padding:20px; border:1px dashed #cbd5e1; border-radius:12px; background:#f8fafc; color:#64748b; text-align:center; }
+        #photoPreview { display:block; width:100%; max-height:290px; object-fit:contain; margin-top:10px; border:1px solid #e2e8f0; border-radius:12px; background:#f1f5f9; }
+        #attendanceForm button { min-height:45px; border:0; border-radius:12px; padding:11px 14px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+        #openCameraBtn { flex:1; color:#fff; background:#1e293b; }
+        #removePhotoBtn { color:#334155; background:#f1f5f9; }
+        #submitBtn { width:100%; min-height:50px; color:#fff; background:#2563eb; box-shadow:0 8px 18px rgba(37,99,235,.20); }
+        #submitBtn:disabled { opacity:.48; cursor:not-allowed; box-shadow:none; }
+        #locationStatusCard { width:100%; padding:13px; border:1px solid #e2e8f0; border-radius:13px; background:#f8fafc; }
+        #locationStatusCard p { margin:4px 0 0; }
+        #locationStatusCard button { min-height:38px; padding:7px 10px; color:#1d4ed8; background:#eff6ff; }
+        .school-suggestions { display:none; width:100%; max-height:190px; overflow-y:auto; overscroll-behavior:contain; margin-top:6px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; box-shadow:0 8px 18px rgba(15,23,42,.08); }
+        .school-suggestions.show { display:block; }
+        .school-suggestion { display:block; width:100%; padding:11px 13px; text-align:left; font-size:13px; color:#334155; background:#fff; border:0; border-bottom:1px solid #f1f5f9; }
+        .school-suggestion:last-child { border-bottom:0; }
+        .school-suggestion:active { background:#eff6ff; }
+        body > footer { width:100%; max-width:470px; margin:0 auto; padding:8px 0; color:#94a3b8; text-align:center; font-size:11px; }
+        #cameraModal .notice-card video { display:block; width:100%; max-height:65vh; object-fit:cover; border-radius:12px; }
+        #cameraModal .notice-card button { min-height:44px; padding:10px 12px; border:0; border-radius:12px; font-size:13px; font-weight:700; }
+        #cameraModal #captureBtn { color:#fff; background:#2563eb; }
+        @media (max-width: 520px) {
+            body { padding-left:10px; padding-right:10px; }
+            body > div:first-child { max-width:none; margin:6px auto; padding:17px 15px; border-radius:17px; }
+            #activeEventName { font-size:21px; }
+            #attendanceForm { gap:14px; }
+            #attendanceForm button { min-height:46px; }
+            body > footer { padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+        }
+        @media (min-width: 521px) {
+            body { justify-content:center; }
+        }
+
+    </style>
+
+    <!-- CSS mandiri: tampilan tetap terformat meskipun Tailwind CDN tidak tersedia -->
+    <style id="mobile-fallback-styles">
+      :root { color-scheme: light; --app-blue:#2563eb; --app-blue-dark:#1d4ed8; --app-ink:#1e293b; --app-muted:#64748b; --app-line:#e2e8f0; --app-bg:#f1f5f9; }
+      *, *::before, *::after { box-sizing:border-box; }
+      html { min-height:100%; width:100%; -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+      body { margin:0 !important; min-height:100vh; width:100%; padding:18px 14px max(18px, env(safe-area-inset-bottom)) !important; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; overflow-x:hidden; background:var(--app-bg) !important; color:var(--app-ink) !important; font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif !important; font-size:15px; line-height:1.5; }
+      body > div:first-of-type { display:block; width:100% !important; max-width:470px !important; margin:auto !important; padding:24px !important; overflow:hidden; border:1px solid #e5eaf2 !important; border-radius:22px !important; background:#fff !important; box-shadow:0 18px 48px rgba(15,23,42,.10) !important; }
+      body > div:first-of-type > div:first-child { text-align:center; padding:0 0 16px; margin-bottom:18px; border-bottom:1px solid #e8edf4; }
+      body > div:first-of-type > div:first-child span { display:inline-flex; align-items:center; justify-content:center; padding:5px 12px; margin-bottom:9px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-size:11px; font-weight:800; letter-spacing:.06em; }
+      #activeEventName { margin:2px 0 5px; color:#0f172a; font-size:clamp(19px,4.8vw,24px); line-height:1.25; font-weight:800; overflow-wrap:anywhere; }
+      #activeEventDates { margin:0; color:#64748b; font-size:13px; line-height:1.5; }
+      #attendanceForm { display:flex; flex-direction:column; gap:16px; width:100%; }
+      #attendanceForm > div { width:100%; min-width:0; }
+      #attendanceForm label { display:block; margin:0 0 6px; color:#475569; font-size:11px; font-weight:800; letter-spacing:.055em; text-transform:uppercase; line-height:1.4; }
+      #attendanceForm input:not([type=hidden]):not([type=file]), #attendanceForm select, #attendanceForm textarea { display:block; width:100%; max-width:100%; min-width:0; min-height:47px; margin:0; padding:12px 13px; border:1px solid #cbd5e1; border-radius:11px; outline:none; background:#f8fafc; color:#0f172a; font:500 16px/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; box-shadow:inset 0 1px 2px rgba(15,23,42,.025); }
+      #attendanceForm input:focus, #attendanceForm select:focus, #attendanceForm textarea:focus { border-color:#60a5fa; background:#fff; box-shadow:0 0 0 3px rgba(59,130,246,.13); }
+      #attendanceForm input::placeholder { color:#94a3b8; opacity:1; }
+      #attendanceForm [aria-live=polite] { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:54px; padding:12px 13px; border:1px solid #bfdbfe; border-radius:12px; background:#eff6ff; color:#1e3a8a; }
+      #jenisAbsensiDisplay { min-width:0; overflow-wrap:anywhere; font-weight:700; }
+      #photoPlaceholder { width:100%; min-height:104px; display:flex; align-items:center; justify-content:center; padding:18px; border:1.5px dashed #cbd5e1; border-radius:13px; background:#f8fafc; color:#64748b; text-align:center; font-size:13px; }
+      #photoPreview { display:block; width:100%; max-height:300px; object-fit:contain; border:1px solid #e2e8f0; border-radius:13px; background:#f1f5f9; }
+      #attendanceForm .flex { display:flex; gap:9px; }
+      #attendanceForm button { min-height:46px; border:0; border-radius:11px; padding:11px 14px; font:700 13px/1.35 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; cursor:pointer; touch-action:manipulation; }
+      #openCameraBtn { flex:1; background:#1e293b; color:#fff; }
+      #removePhotoBtn { background:#f1f5f9; color:#334155; }
+      #submitBtn { display:block; width:100%; min-height:50px; margin-top:2px; background:linear-gradient(135deg,#2563eb,#4f46e5); color:#fff; box-shadow:0 9px 20px rgba(37,99,235,.20); font-size:15px !important; }
+      #submitBtn:disabled { opacity:.55; cursor:not-allowed; }
+      #attendanceForm p { margin-top:6px; color:#64748b; font-size:11px; line-height:1.5; }
+      #locationStatusCard { display:block; width:100%; padding:12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+      #locationStatusCard p { margin:4px 0 0; }
+      #locationStatusCard button { min-height:35px; padding:6px 0; background:transparent; color:#2563eb; text-align:left; text-decoration:underline; }
+      .school-suggestions { display:none; width:100%; max-height:190px; overflow-y:auto; overscroll-behavior:contain; margin-top:6px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; box-shadow:0 8px 18px rgba(15,23,42,.08); }
+      .school-suggestions.show { display:block; }
+      .school-suggestion { display:block; width:100%; min-height:42px; padding:11px 13px; border:0 !important; border-bottom:1px solid #f1f5f9 !important; border-radius:0 !important; text-align:left; font-size:13px !important; color:#334155 !important; background:#fff !important; }
+      .school-suggestion:last-child { border-bottom:0 !important; }
+      .school-suggestion:active { background:#eff6ff !important; }
+      /* Kelas hidden harus berfungsi walaupun utility CSS eksternal gagal dimuat. */
+      .hidden, [hidden] { display:none !important; }
+      footer { width:100%; max-width:470px; padding:2px 8px; color:#94a3b8; text-align:center; font-size:11px; }
+      .notice-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(15,23,42,.58); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); opacity:0; visibility:hidden; transition:opacity .22s ease, visibility .22s ease; }
+      .notice-backdrop.show { opacity:1; visibility:visible; }
+      .notice-card { width:100%; max-width:340px; background:#fff; border-radius:20px; padding:24px 22px 20px; text-align:center; box-shadow:0 24px 70px rgba(15,23,42,.25); transform:translateY(12px) scale(.97); transition:transform .22s ease; }
+      .notice-backdrop.show .notice-card { transform:translateY(0) scale(1); }
+      .notice-icon { width:62px; height:62px; margin:0 auto 15px; display:flex; align-items:center; justify-content:center; border-radius:20px; }
+      .notice-icon.success { background:#dcfce7; color:#15803d; }
+      .notice-icon.error { background:#fee2e2; color:#b91c1c; }
+      .notice-icon.info { background:#dbeafe; color:#1d4ed8; }
+      .notice-action { width:100%; min-height:46px; border:0; border-radius:12px; padding:12px 16px; color:white; font-weight:700; font-size:14px; background:linear-gradient(135deg,#2563eb,#4f46e5); }
+      @media (max-width:600px) {
+        body { justify-content:flex-start; padding:12px 10px max(14px, env(safe-area-inset-bottom)) !important; }
+        body > div:first-of-type { max-width:520px !important; margin:0 auto !important; padding:18px 16px !important; border-radius:18px !important; }
+        #attendanceForm { gap:14px; }
+        #activeEventName { font-size:20px; }
+        #activeEventDates { font-size:12px; }
+        #attendanceForm label { font-size:10.5px; }
+        #photoPreview { max-height:260px; }
+        #attendanceForm button { min-height:48px; }
+      }
+      @media (max-width:360px) {
+        body { padding-left:7px !important; padding-right:7px !important; }
+        body > div:first-of-type { padding:15px 12px !important; }
+        #attendanceForm .flex { gap:7px; }
+        #attendanceForm button { padding-left:10px; padding-right:10px; font-size:12px; }
+      }
+      @media (prefers-reduced-motion:reduce) { .notice-backdrop,.notice-card { transition:none; } }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col items-center justify-between p-4">
@@ -445,7 +588,7 @@
                 }
 
                 try {
-                    const data = await requestMasterDataJsonp('getAbsensiBootstrap');
+                    const data = await requestMasterDataJsonp('getMasterData');
                     if (!data || data.status !== 'success') {
                         throw new Error(data && data.message ? data.message : 'Respons data kegiatan tidak valid.');
                     }
