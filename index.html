@@ -8,6 +8,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .school-suggestions { display:none; width:100%; max-height:190px; overflow-y:auto; overscroll-behavior:contain; margin-top:6px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; box-shadow:0 8px 18px rgba(15,23,42,.08); }
+        .school-suggestions.show { display:block; }
+        .school-suggestion { display:block; width:100%; padding:11px 13px; text-align:left; font-size:13px; color:#334155; background:#fff; border-bottom:1px solid #f1f5f9; }
+        .school-suggestion:last-child { border-bottom:0; }
+        .school-suggestion:active { background:#eff6ff; }
         .notice-backdrop { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(15,23,42,.58); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); opacity:0; visibility:hidden; transition:opacity .22s ease, visibility .22s ease; }
         .notice-backdrop.show { opacity:1; visibility:visible; }
         .notice-card { width:100%; max-width:340px; background:#fff; border-radius:24px; padding:28px 24px 22px; text-align:center; box-shadow:0 24px 70px rgba(15,23,42,.25); transform:translateY(12px) scale(.97); transition:transform .22s ease; }
@@ -28,6 +33,7 @@
             <span class="inline-block px-3 py-1 bg-blue-50 text-blue-600 text-xs font-semibold rounded-full mb-1">PRESENSI KEGIATAN</span>
             <h2 id="activeEventName" class="text-lg font-bold text-slate-900">Memuat Kegiatan...</h2>
             <p id="activeEventDates" class="text-xs text-slate-500 mt-0.5">Memuat jadwal...</p>
+            <p id="activeEventSchedule" class="text-[11px] text-blue-700 mt-1">Memuat jam absensi...</p>
         </div>
 
         <form id="attendanceForm" onsubmit="submitAttendance(event)" class="space-y-4">
@@ -46,9 +52,18 @@
             </div>
             <div>
                 <label for="instansi" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Asal Sekolah / Instansi</label>
-                <input type="text" id="instansi" list="instansiOptions" required autocomplete="off" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50/50" placeholder="Ketik nama sekolah / instansi...">
-                <datalist id="instansiOptions"><option value="">Memuat daftar instansi...</option></datalist>
-                <p class="text-[11px] text-slate-500 mt-1">Ketik beberapa huruf, lalu pilih nama yang sesuai dari daftar saran.</p>
+                <input type="text" id="instansi" required autocomplete="off" autocapitalize="words" aria-autocomplete="list" aria-controls="instansiSuggestions" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm bg-slate-50/50" placeholder="Ketik nama sekolah / instansi...">
+                <div id="instansiSuggestions" class="school-suggestions" role="listbox" aria-label="Saran sekolah atau instansi"></div>
+                <p class="text-[11px] text-slate-500 mt-1">Ketik beberapa huruf, lalu pilih nama yang sesuai dari daftar saran di bawah kolom ini.</p>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Jenis Absensi (Otomatis)</label>
+                <div class="w-full px-4 py-3 rounded-xl border border-blue-200 bg-blue-50/70 text-sm min-h-[48px] flex items-center justify-between gap-3" aria-live="polite">
+                    <span id="jenisAbsensiDisplay" class="font-semibold text-slate-700">Menentukan jenis absensi dari jadwal...</span>
+                    <span class="shrink-0 text-[10px] font-bold uppercase tracking-wide text-blue-700 bg-blue-100 rounded-full px-2 py-1">Otomatis</span>
+                </div>
+                <input type="hidden" id="jenisAbsensi" value="">
+                <p id="jenisAbsensiInfo" class="text-[11px] text-slate-500 mt-1">Jenis absensi ditentukan otomatis berdasarkan jam yang diatur admin pada AppMaster.</p>
             </div>
             <div>
                 <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Jabatan</label>
@@ -66,12 +81,18 @@
                 </div>
             </div>
 
-            <div class="hidden" aria-hidden="true">
-                <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Koordinat GPS (Otomatis)</label>
-                <div class="flex items-center space-x-2">
-                    <input type="text" id="gps" readonly required tabindex="-1" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-xs text-slate-600 font-mono" placeholder="Mendeteksi lokasi GPS...">
-                    <button type="button" onclick="getGPS()" tabindex="-1" class="px-3 py-2.5 bg-slate-200 hover:bg-slate-300 rounded-xl text-xs font-semibold shrink-0 transition">Refresh</button>
+            <div id="locationStatusCard" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3" aria-live="polite">
+                <div class="flex items-start gap-2">
+                    <span class="text-base">📍</span>
+                    <div class="min-w-0">
+                        <p id="locationStatusTitle" class="text-xs font-semibold text-slate-700">Memeriksa lokasi perangkat...</p>
+                        <p id="locationStatusText" class="text-[11px] text-slate-500 mt-1">Izinkan akses lokasi pada browser.</p>
+                        <button type="button" onclick="getGPS()" class="mt-2 text-xs font-semibold text-blue-600 underline">Perbarui lokasi GPS</button>
+                    </div>
                 </div>
+            </div>
+            <div class="hidden" aria-hidden="true">
+                <input type="text" id="gps" readonly tabindex="-1">
             </div>
 
             <button type="submit" id="submitBtn" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm transition shadow-lg shadow-blue-500/30 active:scale-[0.99]">Kirim Absensi</button>
@@ -79,7 +100,7 @@
     </div>
 
     <footer class="text-center text-xs text-slate-400 py-2">
-        Aplikasi Absensi Netlify &copy; 2026
+        Aplikasi Absensi GitHub Pages &copy; 2026
     </footer>
 
     <!-- Popup kamera -->
@@ -115,12 +136,21 @@
         let capturedPhotoBase64 = null;
         let streamObj = null;
         let currentKegiatanInfo = null;
+        let currentGpsPosition = null;
+        let selectedInstansiFromList = false;
 
         window.onload = function() {
             loadMasterData();
             updateIdentityLabel();
+            setupInstansiAutocomplete();
             getGPS();
+            window.setInterval(updateAttendanceScheduleUI, 15000);
         };
+
+        window.addEventListener('focus', updateAttendanceScheduleUI);
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) updateAttendanceScheduleUI();
+        });
 
         async function openCamera() {
             const modal = document.getElementById('cameraModal');
@@ -187,20 +217,147 @@
 
         function getGPS() {
             const gpsInput = document.getElementById('gps');
-            gpsInput.value = "Mencari lokasi GPS...";
+            gpsInput.value = 'Mencari lokasi GPS...';
+            currentGpsPosition = null;
+            updateLocationStatus();
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
+                        currentGpsPosition = {
+                            latitude: position.coords.latitude,
+                            longitude: position.coords.longitude,
+                            accuracy: position.coords.accuracy
+                        };
                         gpsInput.value = `${position.coords.latitude}, ${position.coords.longitude}`;
+                        updateLocationStatus();
                     },
                     (error) => {
-                        gpsInput.value = "Gagal mendeteksi GPS (Aktifkan Izin Lokasi)";
+                        gpsInput.value = 'Gagal mendeteksi GPS (Aktifkan Izin Lokasi)';
+                        currentGpsPosition = null;
+                        updateLocationStatus();
                     },
-                    { enableHighAccuracy: true, timeout: 10000 }
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
                 );
             } else {
-                gpsInput.value = "GPS tidak didukung browser ini";
+                gpsInput.value = 'GPS tidak didukung browser ini';
+                updateLocationStatus();
             }
+        }
+
+        function getFreshGPSPosition() {
+            return new Promise((resolve, reject) => {
+                if (!navigator.geolocation) {
+                    reject(new Error('Browser tidak mendukung GPS.'));
+                    return;
+                }
+                navigator.geolocation.getCurrentPosition(position => {
+                    currentGpsPosition = {
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        accuracy: position.coords.accuracy
+                    };
+                    document.getElementById('gps').value = `${position.coords.latitude}, ${position.coords.longitude}`;
+                    updateLocationStatus();
+                    resolve(currentGpsPosition);
+                }, error => {
+                    currentGpsPosition = null;
+                    document.getElementById('gps').value = 'Gagal mendeteksi GPS (Aktifkan Izin Lokasi)';
+                    updateLocationStatus();
+                    reject(error);
+                }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+            });
+        }
+
+        function distanceInMeters(lat1, lon1, lat2, lon2) {
+            const toRad = value => value * Math.PI / 180;
+            const earthRadius = 6371000;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+            return 2 * earthRadius * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function getLocationDistance() {
+            if (!currentKegiatanInfo || !currentKegiatanInfo.kunciLokasi || !currentGpsPosition) return null;
+            const lat = Number(currentKegiatanInfo.latitude);
+            const lon = Number(currentKegiatanInfo.longitude);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+            return distanceInMeters(currentGpsPosition.latitude, currentGpsPosition.longitude, lat, lon);
+        }
+
+        function updateLocationStatus() {
+            const card = document.getElementById('locationStatusCard');
+            const title = document.getElementById('locationStatusTitle');
+            const detail = document.getElementById('locationStatusText');
+            const locked = !!(currentKegiatanInfo && currentKegiatanInfo.kunciLokasi);
+            card.classList.toggle('hidden', !locked);
+            if (!locked) return;
+
+            const radius = Number(currentKegiatanInfo.radius) || 100;
+            if (!currentGpsPosition) {
+                title.textContent = 'Lokasi wajib berada dalam radius ' + radius + ' meter.';
+                detail.textContent = 'Mendeteksi GPS perangkat. Pastikan izin lokasi diaktifkan.';
+                title.className = 'text-xs font-semibold text-amber-700';
+                return;
+            }
+            const distance = getLocationDistance();
+            if (distance === null) {
+                title.textContent = 'Koordinat lokasi kegiatan tidak valid.';
+                detail.textContent = 'Hubungi admin kegiatan.';
+                title.className = 'text-xs font-semibold text-red-700';
+                return;
+            }
+            const inside = distance <= radius;
+            title.textContent = inside ? 'Lokasi memenuhi ketentuan.' : 'Di luar radius lokasi absensi.';
+            detail.textContent = `Jarak dari titik kegiatan sekitar ${Math.round(distance)} meter (batas ${radius} meter). Akurasi GPS ±${Math.round(currentGpsPosition.accuracy || 0)} meter.`;
+            title.className = 'text-xs font-semibold ' + (inside ? 'text-emerald-700' : 'text-red-700');
+        }
+
+        function renderInstansiSuggestions(query = '') {
+            const list = document.getElementById('instansiSuggestions');
+            const normalized = query.trim().toLocaleLowerCase('id-ID');
+            const items = (window.instansiValidList || []).filter(item =>
+                !normalized || item.toLocaleLowerCase('id-ID').includes(normalized)
+            ).slice(0, 12);
+            list.innerHTML = '';
+            if (!items.length) {
+                list.classList.remove('show');
+                return;
+            }
+            items.forEach(item => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'school-suggestion';
+                button.setAttribute('role', 'option');
+                button.textContent = item;
+                button.addEventListener('pointerdown', function(event) {
+                    event.preventDefault();
+                    const input = document.getElementById('instansi');
+                    input.value = item;
+                    selectedInstansiFromList = true;
+                    list.classList.remove('show');
+                });
+                list.appendChild(button);
+            });
+            list.classList.add('show');
+        }
+
+        function setupInstansiAutocomplete() {
+            const input = document.getElementById('instansi');
+            input.addEventListener('input', function() {
+                selectedInstansiFromList = false;
+                renderInstansiSuggestions(input.value);
+            });
+            input.addEventListener('focus', function() {
+                renderInstansiSuggestions(input.value);
+            });
+            input.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') document.getElementById('instansiSuggestions').classList.remove('show');
+            });
+            input.addEventListener('blur', function() {
+                window.setTimeout(() => document.getElementById('instansiSuggestions').classList.remove('show'), 180);
+            });
         }
 
         function updateIdentityLabel() {
@@ -209,6 +366,7 @@
             document.getElementById('nip_nik').placeholder = 'Masukkan nomor ' + jenis;
             document.getElementById('nip_nik').setAttribute('aria-label', 'Nomor ' + jenis);
         }
+
 
         async function loadMasterData() {
             if (
@@ -235,23 +393,156 @@
                     document.getElementById('activeEventDates').innerText = "Silakan atur kegiatan pada Portal Master Admin";
                 }
                 
-                const options = document.getElementById('instansiOptions');
-                options.innerHTML = '';
                 window.instansiValidList = [];
                 if (data.instansiList && Array.isArray(data.instansiList)) {
-                    const uniqueInstansi = [...new Set(data.instansiList.map(item => String(item).trim()).filter(Boolean))];
-                    window.instansiValidList = uniqueInstansi;
-                    uniqueInstansi.forEach(item => {
-                        const opt = document.createElement('option');
-                        opt.value = item;
-                        options.appendChild(opt);
-                    });
+                    window.instansiValidList = [...new Set(data.instansiList.map(item => String(item).trim()).filter(Boolean))];
                 }
-                document.getElementById('instansi').placeholder = window.instansiValidList.length
+                const instansiInput = document.getElementById('instansi');
+                instansiInput.placeholder = window.instansiValidList.length
                     ? 'Ketik nama sekolah / instansi...'
                     : 'Daftar instansi belum tersedia';
+                renderInstansiSuggestions(instansiInput.value);
+
+                updateAttendanceScheduleUI();
+                updateLocationStatus();
             } catch(e) {
                 document.getElementById('activeEventName').innerText = "Gagal Memuat Kegiatan Aktif";
+            }
+        }
+
+        function getActivityTimeZone() {
+            return currentKegiatanInfo && currentKegiatanInfo.timeZone
+                ? currentKegiatanInfo.timeZone
+                : (Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Makassar');
+        }
+
+        function getCurrentActivityTime() {
+            const zone = getActivityTimeZone();
+            try {
+                return new Intl.DateTimeFormat('en-GB', {
+                    timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+                }).format(new Date());
+            } catch (error) {
+                return new Intl.DateTimeFormat('en-GB', {
+                    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+                }).format(new Date());
+            }
+        }
+
+        function getScheduleWindow(type) {
+            if (!currentKegiatanInfo) return { start: '', end: '' };
+            return type === 'Datang'
+                ? { start: currentKegiatanInfo.waktuDatangMulai || '', end: currentKegiatanInfo.waktuDatangSelesai || '' }
+                : { start: currentKegiatanInfo.waktuPulangMulai || '', end: currentKegiatanInfo.waktuPulangSelesai || '' };
+        }
+
+        function formatClock(value) {
+            return String(value || '').replace(':', '.');
+        }
+
+        function isTimeWithinSchedule(type, currentTime = getCurrentActivityTime()) {
+            const range = getScheduleWindow(type);
+            if (!range.start || !range.end) return false;
+            if (range.start < range.end) return currentTime >= range.start && currentTime <= range.end;
+            if (range.start > range.end) return currentTime >= range.start || currentTime <= range.end;
+            return false;
+        }
+
+        function getAutomaticAttendanceSelection() {
+            if (!currentKegiatanInfo) return { type: '', status: 'missing' };
+            const allowed = Array.isArray(currentKegiatanInfo.jenisAbsensi) && currentKegiatanInfo.jenisAbsensi.length
+                ? currentKegiatanInfo.jenisAbsensi.filter(type => type === 'Datang' || type === 'Pulang')
+                : ['Datang', 'Pulang'];
+            const configured = [];
+            const matches = [];
+            const now = getCurrentActivityTime();
+
+            allowed.forEach(type => {
+                const range = getScheduleWindow(type);
+                if (range.start && range.end) {
+                    configured.push(type);
+                    if (isTimeWithinSchedule(type, now)) matches.push(type);
+                }
+            });
+
+            if (matches.length > 1) return { type: '', status: 'conflict', matches };
+            if (matches.length === 1) return { type: matches[0], status: 'ready' };
+
+            // Kompatibilitas: kegiatan lama dengan tepat satu jenis yang diaktifkan
+            // tetap dapat dipakai bila belum mempunyai kolom jadwal.
+            if (configured.length === 0 && allowed.length === 1) {
+                return { type: allowed[0], status: 'ready', legacy: true };
+            }
+            if (configured.length === 0) return { type: '', status: 'missing' };
+            return { type: '', status: 'outside' };
+        }
+
+        function updateAttendanceScheduleUI() {
+            const scheduleLine = document.getElementById('activeEventSchedule');
+            const display = document.getElementById('jenisAbsensiDisplay');
+            const typeField = document.getElementById('jenisAbsensi');
+            const info = document.getElementById('jenisAbsensiInfo');
+            const submitButton = document.getElementById('submitBtn');
+
+            if (!currentKegiatanInfo) {
+                if (scheduleLine) scheduleLine.textContent = 'Jadwal absensi belum tersedia.';
+                if (display) display.textContent = 'Belum ada kegiatan aktif';
+                if (typeField) typeField.value = '';
+                if (info) info.textContent = 'Silakan minta admin mengaktifkan kegiatan pada AppMaster.';
+                if (submitButton) {
+                    submitButton.disabled = true;
+                    submitButton.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+                return;
+            }
+
+            const allowed = Array.isArray(currentKegiatanInfo.jenisAbsensi) && currentKegiatanInfo.jenisAbsensi.length
+                ? currentKegiatanInfo.jenisAbsensi : ['Datang', 'Pulang'];
+            const descriptions = [];
+            ['Datang', 'Pulang'].forEach(type => {
+                if (!allowed.includes(type)) return;
+                const range = getScheduleWindow(type);
+                descriptions.push(type + ' ' + (range.start && range.end
+                    ? formatClock(range.start) + '–' + formatClock(range.end)
+                    : 'belum diatur'));
+            });
+
+            const currentTime = getCurrentActivityTime();
+            const zone = getActivityTimeZone();
+            if (scheduleLine) {
+                scheduleLine.textContent = 'Jadwal: ' + (descriptions.join(' · ') || 'belum diatur') +
+                    ' | Waktu kegiatan ' + formatClock(currentTime) + ' (' + zone + ')';
+            }
+
+            const selection = getAutomaticAttendanceSelection();
+            if (typeField) typeField.value = selection.type || '';
+            if (selection.status === 'ready') {
+                const range = getScheduleWindow(selection.type);
+                if (display) display.textContent = 'Absensi ' + selection.type;
+                if (info) {
+                    info.textContent = selection.legacy
+                        ? 'Jenis absensi otomatis mengikuti satu-satunya jenis yang diaktifkan admin. Untuk pembatasan jam, atur jadwal pada AppMaster.'
+                        : 'Terpilih otomatis sesuai jadwal AppMaster: ' + formatClock(range.start) + '–' + formatClock(range.end) + '.';
+                }
+                submitButton.disabled = false;
+                submitButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            } else {
+                if (display) {
+                    display.textContent = selection.status === 'conflict'
+                        ? 'Jadwal Datang dan Pulang bertumpuk'
+                        : selection.status === 'missing'
+                            ? 'Jadwal belum diatur oleh admin'
+                            : 'Di luar jadwal absensi';
+                }
+                if (info) {
+                    info.textContent = selection.status === 'conflict'
+                        ? 'Jadwal Datang dan Pulang aktif pada waktu yang sama. Hubungi admin untuk memperbaiki jadwal di AppMaster.'
+                        : selection.status === 'missing'
+                            ? 'Admin perlu mengatur jam Datang dan/atau Pulang pada AppMaster sebelum absensi dapat dikirim.'
+                            : 'Saat ini di luar jam absensi. Jenis absensi akan berubah otomatis ketika jadwal berikutnya dimulai.';
+                }
+                submitButton.disabled = true;
+                submitButton.classList.add('opacity-50', 'cursor-not-allowed');
             }
         }
 
@@ -283,29 +574,73 @@
             const daftarInstansi = window.instansiValidList || [];
             const cocok = daftarInstansi.find(item => item.toLocaleLowerCase('id-ID') === instansiDipilih.toLocaleLowerCase('id-ID'));
             if (!cocok) {
-                showNotification("Silakan ketik lalu pilih Asal Sekolah / Instansi yang tersedia pada daftar saran.", "info");
+                showNotification("Silakan pilih Asal Sekolah / Instansi dari daftar saran yang muncul tepat di bawah kolom sekolah.", "info");
                 document.getElementById('instansi').focus();
+                renderInstansiSuggestions(instansiDipilih);
                 return;
             }
-            if (!document.getElementById('gps').value || /Mencari|Gagal|tidak didukung/i.test(document.getElementById('gps').value)) {
-                showNotification("Koordinat GPS belum berhasil dideteksi. Aktifkan izin lokasi lalu coba lagi.", "error");
-                getGPS();
+            let autoSelection = getAutomaticAttendanceSelection();
+            if (!autoSelection.type) {
+                updateAttendanceScheduleUI();
+                showNotification(
+                    autoSelection.status === 'conflict'
+                        ? 'Jadwal Absensi Datang dan Pulang bertumpuk. Hubungi admin.'
+                        : autoSelection.status === 'missing'
+                            ? 'Jadwal waktu absensi belum diatur oleh admin pada AppMaster.'
+                            : 'Absensi hanya dapat dikirim pada jam yang telah ditentukan di AppMaster.',
+                    'error', 'Jadwal Absensi Tidak Sesuai'
+                );
                 return;
             }
+            let chosenType = autoSelection.type;
 
             const submitBtn = document.getElementById('submitBtn');
             submitBtn.disabled = true;
-            submitBtn.innerText = "Mengirim Absensi...";
+            submitBtn.innerText = 'Memeriksa GPS...';
+            try {
+                await getFreshGPSPosition();
+            } catch (gpsError) {
+                submitBtn.innerText = 'Kirim Absensi';
+                updateAttendanceScheduleUI();
+                showNotification('Lokasi GPS terbaru tidak dapat diperoleh. Aktifkan izin lokasi, lalu coba kembali.', 'error');
+                return;
+            }
+
+            const distance = getLocationDistance();
+            const allowedRadius = Number(currentKegiatanInfo.radius) || 100;
+            if (currentKegiatanInfo.kunciLokasi && (distance === null || distance > allowedRadius)) {
+                submitBtn.innerText = 'Kirim Absensi';
+                updateAttendanceScheduleUI();
+                updateLocationStatus();
+                showNotification(`Absensi hanya dapat dikirim dari dalam radius ${allowedRadius} meter titik lokasi kegiatan. Jarak perangkat saat ini sekitar ${distance === null ? 'tidak diketahui' : Math.round(distance) + ' meter'}.`, 'error', 'Di Luar Area Absensi');
+                return;
+            }
+
+            autoSelection = getAutomaticAttendanceSelection();
+            if (!autoSelection.type) {
+                submitBtn.disabled = true;
+                submitBtn.innerText = 'Kirim Absensi';
+                updateAttendanceScheduleUI();
+                showNotification('Jadwal absensi berubah atau sudah berakhir. Periksa jadwal yang tampil, lalu kirim kembali saat jadwal aktif.', 'error');
+                return;
+            }
+            chosenType = autoSelection.type;
+            document.getElementById('jenisAbsensi').value = chosenType;
+            submitBtn.innerText = 'Mengirim Absensi...';
 
             const payload = {
                 action: "saveAttendance",
+                kegiatanId: currentKegiatanInfo.id,
                 kegiatan: currentKegiatanInfo.nama,
                 tglKegiatan: `${currentKegiatanInfo.tglMulai} s/d ${currentKegiatanInfo.tglSelesai}`,
+                jenisAbsensi: chosenType,
                 nama: document.getElementById('nama').value,
                 nip_nik: document.getElementById('nip_nik').value,
                 instansi: cocok,
                 jabatan: document.getElementById('jabatan').value,
                 gps: document.getElementById('gps').value,
+                latitude: currentGpsPosition.latitude,
+                longitude: currentGpsPosition.longitude,
                 photo: capturedPhotoBase64
             };
 
@@ -321,13 +656,15 @@
                 if (!berhasil) return;
                 document.getElementById('attendanceForm').reset();
                 removePhoto();
+                selectedInstansiFromList = false;
+                document.getElementById('instansiSuggestions').classList.remove('show');
                 updateIdentityLabel();
                 getGPS();
             } catch(err) {
                 showNotification("Terjadi kesalahan saat mengirim data absensi. Periksa koneksi internet lalu coba lagi.", "error");
             } finally {
-                submitBtn.disabled = false;
                 submitBtn.innerText = "Kirim Absensi";
+                updateAttendanceScheduleUI();
             }
         }
 
