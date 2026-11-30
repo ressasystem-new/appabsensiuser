@@ -145,6 +145,8 @@
             setupInstansiAutocomplete();
             getGPS();
             window.setInterval(updateAttendanceScheduleUI, 15000);
+            // Ambil ulang konfigurasi kegiatan agar edit jam/koordinat dari AppMaster cepat diterapkan.
+            window.setInterval(() => { if (!document.hidden) loadMasterData(); }, 20000);
         };
 
         window.addEventListener('focus', updateAttendanceScheduleUI);
@@ -381,7 +383,7 @@
             }
 
             try {
-                let response = await fetch(WEB_APP_URL + "?action=getMasterData");
+                let response = await fetch(WEB_APP_URL + "?action=getMasterData&_=" + Date.now(), { cache: "no-store" });
                 let data = await response.json();
                 
                 if (data.activeKegiatan) {
@@ -389,6 +391,7 @@
                     document.getElementById('activeEventName').innerText = data.activeKegiatan.nama;
                     document.getElementById('activeEventDates').innerText = `Pelaksanaan: ${formatTanggal(data.activeKegiatan.tglMulai)} s/d ${formatTanggal(data.activeKegiatan.tglSelesai)}`;
                 } else {
+                    currentKegiatanInfo = null;
                     document.getElementById('activeEventName').innerText = "Belum Ada Kegiatan Aktif";
                     document.getElementById('activeEventDates').innerText = "Silakan atur kegiatan pada Portal Master Admin";
                 }
@@ -405,8 +408,10 @@
 
                 updateAttendanceScheduleUI();
                 updateLocationStatus();
+                return true;
             } catch(e) {
                 document.getElementById('activeEventName').innerText = "Gagal Memuat Kegiatan Aktif";
+                return false;
             }
         }
 
@@ -565,6 +570,11 @@
                 return;
             }
 
+            const configTerbaruDimuat = await loadMasterData();
+            if (!configTerbaruDimuat) {
+                showNotification("Pengaturan terbaru belum dapat diperiksa. Periksa koneksi internet lalu coba kembali.", "error");
+                return;
+            }
             if (!currentKegiatanInfo) {
                 showNotification("Tidak ada kegiatan aktif saat ini. Minta Admin untuk mengaktifkan kegiatan.", "error");
                 return;

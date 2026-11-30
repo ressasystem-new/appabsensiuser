@@ -18,7 +18,7 @@ Simpan `index.html` langsung di folder utama (root) repositori GitHub AppAbsensi
 - Kolom **Jenis Absensi** hanya menampilkan informasi; peserta tidak memilih Datang atau Pulang.
 - Jenis absensi ditentukan otomatis berdasarkan jam kegiatan yang diatur admin pada AppMaster.
 - Saat jadwal Datang aktif, tampilan otomatis menunjukkan **Absensi Datang**; saat jadwal Pulang aktif, tampilan berubah menjadi **Absensi Pulang**. Di luar jadwal, tombol pengiriman dinonaktifkan.
-- Jadwal dipantau berkala dan diperbarui saat pengguna kembali ke halaman.
+- Jadwal dan kunci lokasi dimuat ulang berkala (sekitar 20 detik), saat pengguna kembali ke halaman, serta diperiksa ulang langsung sebelum pengiriman. Perubahan admin pada jadwal, koordinat, atau radius karena itu segera diikuti tanpa peserta harus membuka tautan kegiatan baru.
 - Jadwal Datang dan Pulang yang bertumpuk ditolak agar jenis absensi tidak ambigu.
 - Google Apps Script menentukan ulang jenis absensi dari waktu server dan zona waktu kegiatan; nilai dari browser tidak dipercaya sebagai penentu jenis.
 - Jika kunci lokasi diaktifkan, AppAbsensi mengambil GPS terbaru saat tombol **Kirim Absensi** ditekan dan membandingkannya dengan titik serta radius kegiatan. Backend juga memeriksa jaraknya.
