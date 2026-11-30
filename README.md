@@ -27,3 +27,6 @@ Simpan `index.html` langsung di folder utama (root) repositori GitHub AppAbsensi
 Waktu mengikuti zona waktu kegiatan yang disimpan oleh AppMaster. Untuk kegiatan lama yang hanya mengaktifkan satu jenis absensi tanpa jadwal, jenis tunggal tersebut tetap didukung. Kegiatan lama dengan dua jenis tetapi tanpa konfigurasi jam perlu dibuat ulang dengan jadwal waktu agar sistem dapat menentukan jenis secara otomatis.
 
 AppAbsensi dan AppMaster harus menggunakan deployment Google Apps Script yang sama dan telah diperbarui.
+
+
+Membaca jadwal `HH:mm` dari backend dengan zona waktu yang disetel pada AppMaster.
