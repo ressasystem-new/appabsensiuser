@@ -370,49 +370,123 @@
         }
 
 
-        async function loadMasterData() {
-            if (
-                !WEB_APP_URL ||
-                WEB_APP_URL.includes("https://script.google.com/macros/library/d/19FshnfYlUdlGWDOZ7sI5bCTvPz-Dp0aoY_RohEZZnodu0Xuyi1sKKu2f/4") ||
-                !WEB_APP_URL.startsWith("https://script.google.com/macros/s/") ||
-                !WEB_APP_URL.endsWith("/exec")
-            ) {
-                document.getElementById('activeEventName').innerText =
-                    "Konfigurasi URL Google Apps Script belum benar";
-                return;
-            }
+        // AppAbsensi berada di GitHub Pages, sedangkan backend berada di Google Apps Script.
+        // Gunakan JSONP untuk GET read-only agar tidak bergantung pada izin CORS fetch lintas domain.
+        // Backend tetap mengirim JSON biasa jika callback tidak diminta (kompatibel dengan AppMaster).
+        let masterDataLoadPromise = null;
+        let jsonpRequestSequence = 0;
 
-            try {
-                let response = await fetch(WEB_APP_URL + "?action=getMasterData&_=" + Date.now(), { cache: "no-store" });
-                let data = await response.json();
-                
-                if (data.activeKegiatan) {
-                    currentKegiatanInfo = data.activeKegiatan;
-                    document.getElementById('activeEventName').innerText = data.activeKegiatan.nama;
-                    document.getElementById('activeEventDates').innerText = `Pelaksanaan: ${formatTanggal(data.activeKegiatan.tglMulai)} s/d ${formatTanggal(data.activeKegiatan.tglSelesai)}`;
-                } else {
+        function requestMasterDataJsonp(action = 'getMasterData', timeoutMs = 15000) {
+            return new Promise((resolve, reject) => {
+                const callbackName = '__appAbsensiJsonp_' + Date.now() + '_' + (++jsonpRequestSequence);
+                const script = document.createElement('script');
+                let finished = false;
+                let callbackCalled = false;
+                let timeoutId = null;
+
+                const cleanup = () => {
+                    if (timeoutId) window.clearTimeout(timeoutId);
+                    script.onerror = null;
+                    script.onload = null;
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                    try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+                };
+
+                const fail = (error) => {
+                    if (finished) return;
+                    finished = true;
+                    cleanup();
+                    reject(error instanceof Error ? error : new Error(String(error || 'Permintaan data kegiatan gagal.')));
+                };
+
+                window[callbackName] = (data) => {
+                    if (finished) return;
+                    callbackCalled = true;
+                    finished = true;
+                    cleanup();
+                    resolve(data);
+                };
+
+                const query = new URLSearchParams({
+                    action: action,
+                    callback: callbackName,
+                    _: String(Date.now())
+                });
+                script.async = true;
+                script.src = WEB_APP_URL + '?' + query.toString();
+                script.onerror = () => fail(new Error('Google Apps Script tidak dapat dimuat. Periksa deployment dan izin akses Web App.'));
+                script.onload = () => {
+                    // Jika backend lama mengirim JSON biasa, callback tidak akan dipanggil.
+                    window.setTimeout(() => {
+                        if (!finished && !callbackCalled) {
+                            fail(new Error('Backend belum mendukung JSONP. Perbarui Code.gs menggunakan paket terbaru.'));
+                        }
+                    }, 0);
+                };
+                timeoutId = window.setTimeout(() => {
+                    fail(new Error('Waktu tunggu pemuatan kegiatan habis. Periksa koneksi atau deployment Apps Script.'));
+                }, timeoutMs);
+                document.head.appendChild(script);
+            });
+        }
+
+        function loadMasterData() {
+            if (masterDataLoadPromise) return masterDataLoadPromise;
+
+            masterDataLoadPromise = (async () => {
+                if (
+                    !WEB_APP_URL ||
+                    WEB_APP_URL.includes("https://script.google.com/macros/library/d/19FshnfYlUdlGWDOZ7sI5bCTvPz-Dp0aoY_RohEZZnodu0Xuyi1sKKu2f/4") ||
+                    !WEB_APP_URL.startsWith("https://script.google.com/macros/s/") ||
+                    !WEB_APP_URL.endsWith("/exec")
+                ) {
+                    document.getElementById('activeEventName').innerText = "Konfigurasi URL Google Apps Script belum benar";
+                    return false;
+                }
+
+                try {
+                    const data = await requestMasterDataJsonp('getAbsensiBootstrap');
+                    if (!data || data.status !== 'success') {
+                        throw new Error(data && data.message ? data.message : 'Respons data kegiatan tidak valid.');
+                    }
+
+                    if (data.activeKegiatan && typeof data.activeKegiatan === 'object') {
+                        currentKegiatanInfo = data.activeKegiatan;
+                        document.getElementById('activeEventName').innerText = data.activeKegiatan.nama || 'Kegiatan Aktif';
+                        document.getElementById('activeEventDates').innerText = `Pelaksanaan: ${formatTanggal(data.activeKegiatan.tglMulai)} s/d ${formatTanggal(data.activeKegiatan.tglSelesai)}`;
+                    } else {
+                        currentKegiatanInfo = null;
+                        document.getElementById('activeEventName').innerText = "Belum Ada Kegiatan Aktif";
+                        document.getElementById('activeEventDates').innerText = "Silakan atur kegiatan pada Portal Master Admin";
+                    }
+
+                    window.instansiValidList = [];
+                    if (Array.isArray(data.instansiList)) {
+                        window.instansiValidList = [...new Set(data.instansiList.map(item => String(item).trim()).filter(Boolean))];
+                    }
+                    const instansiInput = document.getElementById('instansi');
+                    instansiInput.placeholder = window.instansiValidList.length
+                        ? 'Ketik nama sekolah / instansi...'
+                        : 'Daftar instansi belum tersedia';
+                    renderInstansiSuggestions(instansiInput.value);
+
+                    updateAttendanceScheduleUI();
+                    updateLocationStatus();
+                    return true;
+                } catch (error) {
+                    console.error('Gagal memuat data kegiatan:', error);
                     currentKegiatanInfo = null;
-                    document.getElementById('activeEventName').innerText = "Belum Ada Kegiatan Aktif";
-                    document.getElementById('activeEventDates').innerText = "Silakan atur kegiatan pada Portal Master Admin";
+                    document.getElementById('activeEventName').innerText = 'Gagal Memuat Kegiatan Aktif';
+                    document.getElementById('activeEventDates').innerText = error && error.message
+                        ? error.message
+                        : 'Periksa koneksi internet dan deployment Google Apps Script.';
+                    updateAttendanceScheduleUI();
+                    updateLocationStatus();
+                    return false;
                 }
-                
-                window.instansiValidList = [];
-                if (data.instansiList && Array.isArray(data.instansiList)) {
-                    window.instansiValidList = [...new Set(data.instansiList.map(item => String(item).trim()).filter(Boolean))];
-                }
-                const instansiInput = document.getElementById('instansi');
-                instansiInput.placeholder = window.instansiValidList.length
-                    ? 'Ketik nama sekolah / instansi...'
-                    : 'Daftar instansi belum tersedia';
-                renderInstansiSuggestions(instansiInput.value);
+            })();
 
-                updateAttendanceScheduleUI();
-                updateLocationStatus();
-                return true;
-            } catch(e) {
-                document.getElementById('activeEventName').innerText = "Gagal Memuat Kegiatan Aktif";
-                return false;
-            }
+            return masterDataLoadPromise.finally(() => { masterDataLoadPromise = null; });
         }
 
         function getActivityTimeZone() {
@@ -711,7 +785,10 @@
 
         function formatTanggal(str) {
             if (!str) return "-";
-            let d = new Date(str);
+            const match = String(str).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            let d = match
+                ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+                : new Date(str);
             if (isNaN(d.getTime())) return str;
             return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
         }
