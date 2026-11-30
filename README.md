@@ -30,3 +30,9 @@ AppAbsensi dan AppMaster harus menggunakan deployment Google Apps Script yang sa
 
 
 Membaca jadwal `HH:mm` dari backend dengan zona waktu yang disetel pada AppMaster.
+
+
+## Perubahan tampilan terbaru
+
+- Baris informasi teknis `Jadwal: ... | Waktu kegiatan ...` disembunyikan dari peserta.
+- Logika pembacaan jadwal, penentuan otomatis Datang/Pulang, validasi waktu, dan pemeriksaan backend tetap berjalan seperti sebelumnya.
