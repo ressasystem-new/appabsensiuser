@@ -1,26 +1,38 @@
-# Perbaikan AppAbsensi — Kompatibilitas API lama dan tampilan mobile
+# AppAbsensi — GitHub Pages
 
-## Inti perbaikan
-- Pemuatan kegiatan dikembalikan ke kontrak GET JSON yang dipakai AppAbsensi versi lama: `?action=getMasterData`.
-- Tidak lagi menggunakan JSONP untuk membaca kegiatan. Ini kompatibel dengan `Code.gs` yang mengembalikan JSON biasa, dan juga kompatibel dengan backend versi JSONP yang tetap mengirim JSON saat parameter callback tidak diberikan.
-- Endpoint POST `saveAttendance` tetap dipertahankan.
-- CSS fallback mobile diperbaiki agar formulir tetap tertata ketika CDN Tailwind tidak tersedia.
+## Isi repositori
 
-## Pemasangan
-1. Ekstrak ZIP ini.
-2. Ganti file `index.html` pada repositori GitHub Pages AppAbsensi dengan file `index.html` di paket ini.
-3. Commit perubahan.
-4. Buka AppAbsensi dan lakukan hard refresh (Ctrl+F5 di desktop, atau bersihkan cache halaman di browser HP).
+Simpan `index.html` langsung di folder utama (root) repositori GitHub AppAbsensi.
 
-## Backend dan data
-- URL `/exec` tetap memakai URL yang sudah tertanam pada aplikasi.
-- Tidak perlu mengganti atau deploy ulang `Code.gs` untuk perbaikan ini.
-- Jangan menghapus atau mengubah spreadsheet, sheet, ID kegiatan, folder Drive, maupun riwayat absensi.
-- AppMaster tidak perlu diperbarui.
+## Publikasi melalui GitHub Pages
 
-## Verifikasi yang telah dilakukan
-- Pemeriksaan sintaks JavaScript.
-- Simulasi browser mobile 390 px dengan endpoint GET JSON tiruan: nama kegiatan dan tanggal terbaca, daftar instansi terisi, dan tidak ada error JavaScript.
-- Uji fallback CSS saat CDN eksternal diblokir: label tetap di atas input, form tetap satu kolom.
+1. Buka repositori GitHub AppAbsensi.
+2. Unggah/ganti file `index.html` pada folder utama repositori.
+3. Buka **Settings → Pages**.
+4. Pada **Build and deployment**, pilih **Deploy from a branch**.
+5. Pilih branch `main` dan folder `/(root)`, lalu klik **Save**.
+6. Buka URL GitHub Pages yang ditampilkan GitHub. Gunakan alamat HTTPS agar izin kamera dan GPS berfungsi.
 
-Pengujian langsung terhadap deployment Google Apps Script pengguna tetap perlu dilakukan setelah publikasi GitHub Pages.
+## Fitur
+
+- Kolom **Jenis Absensi** hanya menampilkan informasi; peserta tidak memilih Datang atau Pulang.
+- Jenis absensi ditentukan otomatis berdasarkan jam kegiatan yang diatur admin pada AppMaster.
+- Saat jadwal Datang aktif, tampilan otomatis menunjukkan **Absensi Datang**; saat jadwal Pulang aktif, tampilan berubah menjadi **Absensi Pulang**. Di luar jadwal, tombol pengiriman dinonaktifkan.
+- Jadwal dan kunci lokasi dimuat ulang berkala (sekitar 20 detik), saat pengguna kembali ke halaman, serta diperiksa ulang langsung sebelum pengiriman. Perubahan admin pada jadwal, koordinat, atau radius karena itu segera diikuti tanpa peserta harus membuka tautan kegiatan baru.
+- Jadwal Datang dan Pulang yang bertumpuk ditolak agar jenis absensi tidak ambigu.
+- Google Apps Script menentukan ulang jenis absensi dari waktu server dan zona waktu kegiatan; nilai dari browser tidak dipercaya sebagai penentu jenis.
+- Jika kunci lokasi diaktifkan, AppAbsensi mengambil GPS terbaru saat tombol **Kirim Absensi** ditekan dan membandingkannya dengan titik serta radius kegiatan. Backend juga memeriksa jaraknya.
+- Saran sekolah ditampilkan sebagai daftar di bawah kolom **Asal Sekolah / Instansi**, bukan sebagai saran bawaan di atas keypad perangkat mobile.
+
+Waktu mengikuti zona waktu kegiatan yang disimpan oleh AppMaster. Untuk kegiatan lama yang hanya mengaktifkan satu jenis absensi tanpa jadwal, jenis tunggal tersebut tetap didukung. Kegiatan lama dengan dua jenis tetapi tanpa konfigurasi jam perlu dibuat ulang dengan jadwal waktu agar sistem dapat menentukan jenis secara otomatis.
+
+AppAbsensi dan AppMaster harus menggunakan deployment Google Apps Script yang sama dan telah diperbarui.
+
+
+Membaca jadwal `HH:mm` dari backend dengan zona waktu yang disetel pada AppMaster.
+
+
+## Perubahan tampilan terbaru
+
+- Baris informasi teknis `Jadwal: ... | Waktu kegiatan ...` disembunyikan dari peserta.
+- Logika pembacaan jadwal, penentuan otomatis Datang/Pulang, validasi waktu, dan pemeriksaan backend tetap berjalan seperti sebelumnya.
